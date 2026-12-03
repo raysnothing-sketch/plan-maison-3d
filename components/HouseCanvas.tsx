@@ -37,21 +37,54 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 const wx = (plan: Plan, x: number) => x - plan.houseW / 2;
 const wz = (plan: Plan, z: number) => plan.houseD / 2 - z;
 
-const MAT = {
-  cream: "#ece4d5",
-  creamSoft: "#f3ece0",
-  navy: "#2e3a47",
-  navyDeep: "#24303c",
-  ink: "#23282d",
-  glass: "#7c95a1",
-  frame: "#252b30",
-  wood: "#a87c52",
-  concrete: "#d2c9b9",
-  roof: "#e7dfd0",
-  lawn: "#dde4d0",
-  paving: "#d9d2c3",
-  hedge: "#7d9271",
+/* Lecture des matières depuis les CSS custom properties (règle 11 du skill).
+   Re-lu à chaque changement de prefers-color-scheme. Lors du SSR, on utilise
+   les valeurs par défaut (clair). */
+const readMat = (): Record<string, string> => {
+  if (typeof document === "undefined") {
+    return {
+      cream: "#ece4d5",
+      creamSoft: "#f3ece0",
+      navy: "#2e3a47",
+      navyDeep: "#24303c",
+      ink: "#23282d",
+      glass: "#7c95a1",
+      frame: "#252b30",
+      wood: "#a87c52",
+      concrete: "#d2c9b9",
+      roof: "#e7dfd0",
+      lawn: "#dde4d0",
+      paving: "#d9d2c3",
+      hedge: "#7d9271",
+    };
+  }
+  const s = getComputedStyle(document.documentElement);
+  const g = (k: string) => s.getPropertyValue(`--mat-${k}`).trim() || "#000000";
+  return {
+    cream: g("cream"),
+    creamSoft: g("creamSoft"),
+    navy: g("navy"),
+    navyDeep: g("navyDeep"),
+    ink: g("ink"),
+    glass: g("glass"),
+    frame: g("frame"),
+    wood: g("wood"),
+    concrete: g("concrete"),
+    roof: g("roof"),
+    lawn: g("lawn"),
+    paving: g("paving"),
+    hedge: g("hedge"),
+  };
 };
+
+let MAT = readMat();
+
+if (typeof window !== "undefined") {
+  const mediaDark = window.matchMedia("(prefers-color-scheme: dark)");
+  mediaDark.addEventListener("change", () => {
+    MAT = readMat();
+  });
+}
 
 export default function HouseCanvas({
   plan,
@@ -60,17 +93,35 @@ export default function HouseCanvas({
   mode,
   massing = false,
 }: Props) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const paused = useRef(false);
+
+  // Règle 9 : suspendre le rendu quand la section quitte le viewport
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        paused.current = !entry.isIntersecting;
+      },
+      { threshold: 0 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <Canvas
-      shadows
-      dpr={[1, 1.75]}
-      gl={{ antialias: true, alpha: true }}
-      camera={{ position: [16, 14, 24], fov: 32, near: 0.1, far: 320 }}
-      aria-label="Villa contemporaine générée en trois dimensions"
-    >
+    <div ref={containerRef} style={{ position: "relative", width: "100%", height: "100%" }}>
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 1.75]}
+        gl={{ antialias: true, alpha: true }}
+        camera={{ position: [16, 14, 24], fov: 32, near: 0.1, far: 320 }}
+        aria-label="Villa contemporaine générée en trois dimensions"
+      >
       <FramingCamera />
       <Lights spec={spec} />
-      <CameraRig plan={plan} spec={spec} build={build} mode={mode} />
+      <CameraRig plan={plan} spec={spec} build={build} mode={mode} paused={paused} />
       <Site plan={plan} spec={spec} build={build} massing={massing} />
       {massing ? (
         <Massing plan={plan} spec={spec} />
@@ -87,6 +138,7 @@ export default function HouseCanvas({
         color="#3a3125"
       />
     </Canvas>
+    </div>
   );
 }
 
@@ -149,11 +201,13 @@ function CameraRig({
   spec,
   build,
   mode,
+  paused,
 }: {
   plan: Plan;
   spec: HouseSpec;
   build: RefObject<number>;
   mode: CameraMode;
+  paused: RefObject<boolean>;
 }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
@@ -161,13 +215,27 @@ function CameraRig({
   const target = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(0, 2, 0), []);
   const clock = useRef(0);
+  const lastP = useRef(-1);
+  const settled = useRef(false);
 
   const span = Math.max(spec.terrainW, spec.terrainD);
   const portrait = size.height > size.width;
 
   useFrame((state, delta) => {
-    clock.current += delta;
     const p = THREE.MathUtils.clamp(build.current, 0, 1);
+
+    // Règle 9 : suspendre complètement quand la section est hors viewport
+    if (paused.current) {
+      lastP.current = -1;
+      settled.current = false;
+      return;
+    }
+
+    // Règle 9 : arrêter le travail quand p ne bouge plus et que la caméra est installée
+    if (p === lastP.current && settled.current) {
+      return;
+    }
+    lastP.current = p;
     const houseMid = 0;
 
     const topLook = new THREE.Vector3(-3.2, 0, 0.4);
@@ -208,6 +276,10 @@ function CameraRig({
       camera.up.set(0, 1, 0);
       camera.lookAt(look);
 
+      settled.current =
+        camera.position.distanceTo(desired) < 0.02 &&
+        look.distanceTo(target) < 0.02;
+
       debug(store => {
         store.auto = {
           camera,
@@ -243,6 +315,10 @@ function CameraRig({
     camera.position.lerp(desired, damp);
     look.lerp(target, damp);
     camera.lookAt(look);
+
+    settled.current =
+      camera.position.distanceTo(desired) < 0.02 &&
+      look.distanceTo(target) < 0.02;
 
     debug(store => {
       store[mode] = {

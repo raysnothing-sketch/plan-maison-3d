@@ -18,6 +18,39 @@
     "Liberation Mono", monospace;
   --pad: clamp(20px, 5vw, 64px);
   --max: 1240px;
+
+  /* Matières 3D (règle 11 du skill scroll-motion-graphics) */
+  --mat-cream: #ece4d5;
+  --mat-creamSoft: #f3ece0;
+  --mat-navy: #2e3a47;
+  --mat-navyDeep: #24303c;
+  --mat-ink: #23282d;
+  --mat-glass: #7c95a1;
+  --mat-frame: #252b30;
+  --mat-wood: #a87c52;
+  --mat-concrete: #d2c9b9;
+  --mat-roof: #e7dfd0;
+  --mat-lawn: #dde4d0;
+  --mat-paving: #d9d2c3;
+  --mat-hedge: #7d9271;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mat-cream: #d8cebd;
+    --mat-creamSoft: #c9bfaf;
+    --mat-navy: #1a222c;
+    --mat-navyDeep: #101720;
+    --mat-ink: #181818;
+    --mat-glass: #6b7f8c;
+    --mat-frame: #14181d;
+    --mat-wood: #8f683f;
+    --mat-concrete: #b8aead;
+    --mat-roof: #cfc6b8;
+    --mat-lawn: #b8c2b0;
+    --mat-paving: #b7b0a3;
+    --mat-hedge: #5f7355;
+  }
 }
 
 * {

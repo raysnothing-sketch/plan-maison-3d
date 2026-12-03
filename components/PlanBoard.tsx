@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { Opening, Plan, Room } from "@/lib/house";
 import { ROOM_COLORS } from "@/lib/house";
+import { fmtNumber } from "@/lib/format";
 
 type Props = {
   plan: Plan;
@@ -10,11 +11,7 @@ type Props = {
   draw?: boolean;
 };
 
-const fmt = (v: number) =>
-  v.toLocaleString("fr-FR", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
+const fmt = (v: number) => fmtNumber(v, 1);
 
 export default function PlanBoard({ plan, floor = 0, draw = false }: Props) {
   const level = plan.floors[Math.min(floor, plan.floors.length - 1)];
@@ -69,15 +66,12 @@ export default function PlanBoard({ plan, floor = 0, draw = false }: Props) {
         className="plan-svg"
         viewBox={`${vx} ${vy} ${vw} ${vh}`}
         role="img"
-        aria-labelledby={`plan-title-${level.id} plan-desc-${level.id}`}
+        aria-label={`${level.name} de la villa, ${fmt(level.surface)} mètres carrés. ${level.rooms
+          .map((r) => r.name)
+          .join(", ")}. Emprise de ${fmt(plan.houseW)} par ${fmt(
+          plan.houseD,
+        )} mètres.`}
       >
-        <title id={`plan-title-${level.id}`}>
-          {level.name} de la villa, {fmt(level.surface)} mètres carrés
-        </title>
-        <desc id={`plan-desc-${level.id}`}>
-          {level.rooms.map((r) => r.name).join(", ")}. Emprise de{" "}
-          {fmt(plan.houseW)} par {fmt(plan.houseD)} mètres.
-        </desc>
 
         <defs>
           <pattern id="grid" width="2" height="2" patternUnits="userSpaceOnUse">

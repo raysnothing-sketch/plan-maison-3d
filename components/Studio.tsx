@@ -11,6 +11,7 @@ import {
   validatePlan,
   type HouseSpec,
 } from "@/lib/house";
+import { fmtNumber } from "@/lib/format";
 
 const LABELS = ["Décrire", "Valider", "Plan", "Volume", "Livrer"];
 
@@ -294,7 +295,7 @@ export default function Studio() {
                 </ul>
                 <p className="studio-status" role="status">
                   {planReady
-                    ? `Plan prêt : ${plan.surface.toLocaleString("fr-FR")} m² utiles, ${bedrooms} chambres, ${plan.openings.length} ouvertures.`
+                    ? `Plan prêt : ${fmtNumber(plan.surface, 0)} m² utiles, ${bedrooms} chambres, ${plan.openings.length} ouvertures.`
                     : "Tracé du plan en cours…"}
                 </p>
                 <div className="btn-row">
@@ -362,7 +363,7 @@ export default function Studio() {
                 <dl className="summary">
                   <div>
                     <dt>Surface utile</dt>
-                    <dd>{metrics.surface.toLocaleString("fr-FR")} m²</dd>
+                    <dd>{fmtNumber(metrics.surface, 0)} m²</dd>
                   </div>
                   <div>
                     <dt>Chambres</dt>
@@ -453,7 +454,7 @@ export default function Studio() {
                 <i className="dot" /> {step === 5 ? "Livraison" : "Aperçu"}
               </span>
               <span className="pill pill-quiet">
-                {plan.surface.toLocaleString("fr-FR")} m² · {bedrooms} ch.
+                {fmtNumber(plan.surface, 0)} m² · {bedrooms} ch.
               </span>
             </div>
           ) : null}
@@ -605,7 +606,7 @@ function SpecForm({
           Emprise <strong>{plan.houseW.toFixed(1)} × {plan.houseD.toFixed(1)} m</strong>
         </span>
         <span>
-          Utile <strong>{plan.surface.toLocaleString("fr-FR")} m²</strong>
+          Utile <strong>{fmtNumber(plan.surface, 0)} m²</strong>
         </span>
         <span>
           Contrôles{" "}

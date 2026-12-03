@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "scroll-motion-graphics": {
+      "commit": "daf91a120bf8589af097e49ee5f4a9456f4a0ccd",
+      "computedHash": "80e5d576beeff59d54ff350d53f4c637e9237a94743d334f35f17a2c6f5ea749",
+      "ref": "main",
+      "skillPath": "skills/scroll-motion-graphics/SKILL.md",
+      "source": "shubham001312/imutechz-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
