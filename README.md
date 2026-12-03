@@ -29,6 +29,12 @@ Villa R+1 d'environ 300 m² sur une base de 15,2 × 11 m.
 | GSAP / ScrollTrigger | 3.15.1 |
 | TypeScript | 5.9 |
 
+## Démo
+
+Le site est déployé sur GitHub Pages : **https://raysnothing-sketch.github.io/plan-maison-3d/**
+
+Le build statique est généré par GitHub Actions (`.github/workflows/deploy-pages.yml`) à chaque push sur `main`.
+
 ## Démarrer
 
 ```bash
